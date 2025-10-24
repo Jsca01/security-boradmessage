@@ -3,6 +3,7 @@ require('dotenv').config();
 const express     = require('express');
 const bodyParser  = require('body-parser');
 const cors        = require('cors');
+const helmet = require('helmet')
 
 const apiRoutes         = require('./routes/api.js');
 const fccTestingRoutes  = require('./routes/fcctesting.js');
@@ -12,10 +13,39 @@ const app = express();
 
 app.use('/public', express.static(process.cwd() + '/public'));
 
+
+app.use((req, res, next) => {
+    res.header("Access-Control-Allow-Origin", "*"); // Allow all domains
+    res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept");
+    next();
+});
+
 app.use(cors({origin: '*'})); //For FCC testing purposes only
+app.use(function (req, res, next) {
+     let origin = req.get('origin');
+     if(origin != "*") origin = "*";
+     res.setHeader('Access-Control-Allow-Origin', origin);
+     res.setHeader('Access-Control-Allow-Credentials', false);
+     res.setHeader('Referrer-Policy', 'same-origin');
+     next();
+    });
 
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
+
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        "script-src": ["'self'", "https://code.jquery.com"],
+        "style-src": ["'self'"],
+      },
+    },
+    xDnsPrefetchControl: { allow: true },
+    referrerPolicy: {policy: ["same-origin"],},
+  }),
+)
+
 
 //Sample front-end
 app.route('/b/:board/')
